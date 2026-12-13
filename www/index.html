@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Farmi Browser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #0a0a0a; color: #fff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    
+    /* Верхняя панель */
+    .bar { display: flex; gap: 6px; padding: 8px; background: #141414; border-bottom: 1px solid #222; align-items: center; }
+    .btn { background: #222; color: #eee; border: none; width: 36px; height: 36px; border-radius: 10px; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .btn:active { background: #333; }
+    input { flex: 1; background: #000; color: #fff; border: 1px solid #333; height: 36px; padding: 0 12px; border-radius: 10px; outline: none; font-size: 14px; min-width: 0; }
+    input:focus { border-color: #4285f4; }
+    .go { background: #4285f4; color: #fff; font-weight: 600; width: auto; padding: 0 12px; font-size: 13px; }
+
+    /* Рабочая область */
+    .content { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+    iframe { width: 100%; height: 100%; border: none; background: #fff; display: none; }
+    
+    /* Главный экран */
+    .home { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 24px; }
+    .brand { text-align: center; }
+    .brand h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(90deg, #4285f4, #a142f4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand p { color: #666; font-size: 12px; margin-top: 4px; }
+
+    .search-box { display: flex; width: 100%; max-width: 400px; gap: 8px; }
+    .search-box input { height: 46px; border-radius: 23px; padding: 0 18px; font-size: 15px; background: #161616; border-color: #2a2a2a; }
+    .search-box button { height: 46px; border-radius: 23px; padding: 0 20px; background: #4285f4; color: #fff; border: none; font-weight: 600; font-size: 14px; }
+
+    /* Карточка рекламы ТГК */
+    .tg-card { width: 100%; max-width: 400px; background: linear-gradient(135deg, #161b26 0%, #11141c 100%); border: 1px solid #25334d; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: #fff; margin-top: 10px; }
+    .tg-info { display: flex; flex-direction: column; gap: 3px; }
+    .tg-badge { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #58a6ff; font-weight: 700; }
+    .tg-title { font-size: 15px; font-weight: 700; }
+    .tg-sub { font-size: 12px; color: #8b949e; }
+    .tg-btn { background: #2481cc; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+
+    /* Нижняя мини-реклама при просмотре сайтов */
+    .footer-ad { background: #111; border-top: 1px solid #222; padding: 6px 12px; text-align: center; font-size: 11px; color: #888; }
+    .footer-ad a { color: #58a6ff; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="bar">
+    <button class="btn" onclick="goHome()">⌂</button>
+    <button class="btn" onclick="reloadFrame()">↻</button>
+    <input type="text" id="url" placeholder="Поиск в Google или адрес...">
+    <button class="btn go" onclick="navigate()">Go</button>
+  </div>
+
+  <div class="content">
+    <div class="home" id="homeScreen">
+      <div class="brand">
+        <h1>Farmi Browser</h1>
+        <p>Суперлёгкий поиск на базе Google</p>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="homeSearch" placeholder="Введите запрос в Google...">
+        <button onclick="searchFromHome()">Найти</button>
+      </div>
+
+      <!-- Рекламный блок ТГК -->
+      <a href="https://t.me" class="tg-card" target="_blank">
+        <div class="tg-info">
+          <span class="tg-badge">Официальный канал</span>
+          <span class="tg-title">@farmideveloper</span>
+          <span class="tg-sub">Разработка, софт и полезные фишки</span>
+        </div>
+        <span class="tg-btn">Открыть</span>
+      </a>
+    </div>
+
+    <iframe id="frame"></iframe>
+  </div>
+
+  <div class="footer-ad">
+    Сделано в <a href="https://t.me" target="_blank">@farmideveloper</a> • Быстрый веб-серфинг
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('url');
+    const homeSearch = document.getElementById('homeSearch');
+    const homeScreen = document.getElementById('homeScreen');
+    const frame = document.getElementById('frame');
+
+    function processInput(val) {
+      val = val.trim();
+      if (!val) return;
+
+      if (val.includes('.') && !val.includes(' ')) {
+        if (!val.startsWith('http://') && !val.startsWith('https://')) {
+          val = 'https://' + val;
+        }
+        urlInput.value = val;
+        homeScreen.style.display = 'none';
+        frame.style.display = 'block';
+        frame.src = val;
+      } else {
+        // Поиск Google (параметр igu=1 позволяет открывать Google прямо внутри окна)
+        const googleUrl = 'https://google.com' + encodeURIComponent(val);
+        urlInput.value = val;
+        homeScreen.style.display = 'none';
+        frame.style.display = 'block';
+        frame.src = googleUrl;
+      }
+    }
+
+    function navigate() { processInput(urlInput.value); }
+    function searchFromHome() { processInput(homeSearch.value); }
+
+    function goHome() {
+      frame.style.display = 'none';
+      frame.src = 'about:blank';
+      homeScreen.style.display = 'flex';
+      urlInput.value = '';
+      homeSearch.value = '';
+    }
+
+    function reloadFrame() {
+      if (frame.style.display === 'block') frame.src = frame.src;
+    }
+
+    urlInput.addEventListener('keypress', e => { if (e.key === 'Enter') navigate(); });
+    homeSearch.addEventListener('keypress', e => { if (e.key === 'Enter') searchFromHome(); });
+  </script>
+
+</body>
+</html>
