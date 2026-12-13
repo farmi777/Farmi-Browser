@@ -1,133 +1,848 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Farmi Browser</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: #0a0a0a; color: #fff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    
-    /* Верхняя панель */
-    .bar { display: flex; gap: 6px; padding: 8px; background: #141414; border-bottom: 1px solid #222; align-items: center; }
-    .btn { background: #222; color: #eee; border: none; width: 36px; height: 36px; border-radius: 10px; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .btn:active { background: #333; }
-    input { flex: 1; background: #000; color: #fff; border: 1px solid #333; height: 36px; padding: 0 12px; border-radius: 10px; outline: none; font-size: 14px; min-width: 0; }
-    input:focus { border-color: #4285f4; }
-    .go { background: #4285f4; color: #fff; font-weight: 600; width: auto; padding: 0 12px; font-size: 13px; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Farmi Browser</title>
+<style>
+  :root {
+    --bg: #000000;
+    --bg2: #000000;
+    --fg: #ffffff;
+    --fg2: #bbbbbb;
+    --accent: #3b82f6;
+    --accent-fg: #ffffff;
+    --border: #1f1f1f;
+    --input-bg: #111111;
+    --card: #0a0a0a;
+    --font-size: 15px;
+  }
 
-    /* Рабочая область */
-    .content { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
-    iframe { width: 100%; height: 100%; border: none; background: #fff; display: none; }
-    
-    /* Главный экран */
-    .home { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 24px; }
-    .brand { text-align: center; }
-    .brand h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(90deg, #4285f4, #a142f4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .brand p { color: #666; font-size: 12px; margin-top: 4px; }
+  body.theme-amoled {
+    --bg: #000000;
+    --bg2: #000000;
+    --fg: #ffffff;
+    --fg2: #bbbbbb;
+    --border: #1f1f1f;
+    --input-bg: #111111;
+    --card: #0a0a0a;
+  }
+  body.theme-dark-blue {
+    --bg: #0a1224;
+    --bg2: #0f1a30;
+    --fg: #e6f0ff;
+    --fg2: #99aacc;
+    --border: #1a2942;
+    --input-bg: #10203a;
+    --card: #0f1a30;
+  }
+  body.theme-light {
+    --bg: #f5f5f7;
+    --bg2: #ffffff;
+    --fg: #111111;
+    --fg2: #555555;
+    --border: #dcdcdc;
+    --input-bg: #ffffff;
+    --card: #ffffff;
+  }
+  body.theme-cyberpunk {
+    --bg: #0d0221;
+    --bg2: #1a0b3a;
+    --fg: #fffb00;
+    --fg2: #00fff0;
+    --border: #ff00aa;
+    --input-bg: #1a0b3a;
+    --card: #180533;
+  }
 
-    .search-box { display: flex; width: 100%; max-width: 400px; gap: 8px; }
-    .search-box input { height: 46px; border-radius: 23px; padding: 0 18px; font-size: 15px; background: #161616; border-color: #2a2a2a; }
-    .search-box button { height: 46px; border-radius: 23px; padding: 0 20px; background: #4285f4; color: #fff; border: none; font-weight: 600; font-size: 14px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: var(--font-size);
+  }
+  button { font-family: inherit; font-size: 0.95em; cursor: pointer; }
+  input { font-family: inherit; font-size: 0.95em; }
 
-    /* Карточка рекламы ТГК */
-    .tg-card { width: 100%; max-width: 400px; background: linear-gradient(135deg, #161b26 0%, #11141c 100%); border: 1px solid #25334d; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: #fff; margin-top: 10px; }
-    .tg-info { display: flex; flex-direction: column; gap: 3px; }
-    .tg-badge { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #58a6ff; font-weight: 700; }
-    .tg-title { font-size: 15px; font-weight: 700; }
-    .tg-sub { font-size: 12px; color: #8b949e; }
-    .tg-btn { background: #2481cc; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  /* ============ HOME ============ */
+  #home {
+    display: flex; flex-direction: column;
+    height: 100%; overflow-y: auto;
+    padding: 20px;
+    background: var(--bg);
+  }
+  .logo {
+    text-align: center;
+    font-size: 2.2em;
+    font-weight: 800;
+    margin: 40px 0 6px;
+    letter-spacing: 1px;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: var(--accent);
+  }
+  .tagline {
+    text-align: center;
+    color: var(--fg2);
+    font-size: 0.85em;
+    margin-bottom: 24px;
+  }
+  .home-search {
+    display: flex; gap: 6px; margin-bottom: 22px;
+  }
+  .home-search input {
+    flex: 1;
+    padding: 14px 16px;
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--fg);
+    outline: none;
+    min-width: 0;
+  }
+  .home-search input:focus { border-color: var(--accent); }
+  .home-search button {
+    padding: 0 20px;
+    border-radius: 24px;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 600;
+  }
+  .home-search button:active { opacity: 0.85; }
 
-    /* Нижняя мини-реклама при просмотре сайтов */
-    .footer-ad { background: #111; border-top: 1px solid #222; padding: 6px 12px; text-align: center; font-size: 11px; color: #888; }
-    .footer-ad a { color: #58a6ff; text-decoration: none; font-weight: 600; }
-  </style>
+  .bookmarks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .bookmark {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 4px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 0.75em;
+    gap: 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s;
+    user-select: none;
+  }
+  .bookmark:active { transform: scale(0.94); }
+  .bookmark .ico {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.35em;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .bm-yt .ico { background: #ff0000; color: #fff; }
+  .bm-vk .ico { background: #0077ff; color: #fff; }
+  .bm-wiki .ico { background: #333333; color: #fff; }
+  .bm-tg .ico { background: #229ed9; color: #fff; }
+
+  .ad-block {
+    border-radius: 16px;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    color: #ffffff;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .ad-block h3 { margin: 0 0 6px; font-size: 1.05em; }
+  .ad-block p { margin: 0 0 12px; font-size: 0.82em; opacity: 0.95; line-height: 1.45; }
+  .ad-block a {
+    display: inline-block;
+    padding: 8px 16px;
+    background: rgba(0,0,0,0.38);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 10px;
+    font-size: 0.82em;
+    font-weight: 600;
+    position: relative;
+    z-index: 2;
+  }
+  .ad-block::after {
+    content: '';
+    position: absolute;
+    right: -30px; top: -30px;
+    width: 120px; height: 120px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+    z-index: 1;
+  }
+
+  .footer-note {
+    text-align: center;
+    color: var(--fg2);
+    font-size: 0.75em;
+    padding: 8px 0 20px;
+  }
+
+  /* ============ BROWSER ============ */
+  #browser {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg);
+  }
+  #browser.active { display: flex; }
+
+  .toolbar {
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .toolbar button {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--fg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.05em;
+    flex-shrink: 0;
+    padding: 0;
+    line-height: 1;
+  }
+  .toolbar button:active { background: var(--accent); color: var(--accent-fg); }
+  .toolbar button:disabled { opacity: 0.35; pointer-events: none; }
+  .toolbar input {
+    flex: 1;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--fg);
+    padding: 0 12px;
+    outline: none;
+    min-width: 0;
+  }
+  .toolbar input:focus { border-color: var(--accent); }
+
+  #frame {
+    flex: 1;
+    border: none;
+    width: 100%;
+    background: #ffffff;
+  }
+
+  /* ============ SETTINGS MODAL ============ */
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.72);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
+    color: var(--fg);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal h2 { margin: 0 0 18px; font-size: 1.15em; }
+  .setting-group { margin-bottom: 18px; }
+  .setting-group > label {
+    display: block;
+    font-size: 0.85em;
+    color: var(--fg2);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .setting-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .opt-btn {
+    flex: 1;
+    min-width: 78px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--fg);
+    font-size: 0.8em;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .opt-btn.active {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .color-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .color-btn:active { transform: scale(0.92); }
+  .color-btn.active { border-color: var(--fg); }
+  .color-blue { background: #3b82f6; }
+  .color-purple { background: #a855f7; }
+  .color-green { background: #22c55e; }
+  .color-orange { background: #f97316; }
+
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0;
+  }
+  .toggle {
+    position: relative;
+    width: 46px; height: 26px;
+    background: var(--input-bg);
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    background: var(--fg);
+    border-radius: 50%;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle.on::after { transform: translateX(20px); background: var(--accent-fg); }
+
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 4px;
+  }
+  .slider-row .val {
+    font-size: 0.85em;
+    min-width: 44px;
+    text-align: right;
+    color: var(--fg2);
+  }
+
+  .modal-actions {
+    display: flex; gap: 8px; margin-top: 22px;
+  }
+  .modal-actions button {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--fg);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9em;
+  }
+  .modal-actions .primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+
+  /* Floating settings button */
+  .fab-settings {
+    position: fixed;
+    top: 12px; right: 12px;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--bg2);
+    color: var(--fg);
+    font-size: 1.35em;
+    z-index: 50;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border);
+    padding: 0;
+    line-height: 1;
+  }
+  .fab-settings:active { background: var(--accent); color: var(--accent-fg); }
+
+  .hidden { display: none !important; }
+</style>
 </head>
-<body>
+<body class="theme-amoled">
 
-  <div class="bar">
-    <button class="btn" onclick="goHome()">⌂</button>
-    <button class="btn" onclick="reloadFrame()">↻</button>
-    <input type="text" id="url" placeholder="Поиск в Google или адрес...">
-    <button class="btn go" onclick="navigate()">Go</button>
+<!-- ============ HOME ============ -->
+<div id="home">
+  <button class="fab-settings" id="settingsBtn" title="Настройки">⚙</button>
+
+  <div class="logo">Farmi Browser</div>
+  <div class="tagline">Быстрый и удобный браузер</div>
+
+  <div class="home-search">
+    <input id="homeInput" type="text" placeholder="Поиск или адрес сайта"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <button id="homeGoBtn">Найти</button>
   </div>
 
-  <div class="content">
-    <div class="home" id="homeScreen">
-      <div class="brand">
-        <h1>Farmi Browser</h1>
-        <p>Суперлёгкий поиск на базе Google</p>
-      </div>
+  <div class="bookmarks" id="bookmarksBar">
+    <a class="bookmark bm-yt" data-url="https://www.youtube.com/" href="#">
+      <div class="ico">▶</div><span>YouTube</span>
+    </a>
+    <a class="bookmark bm-vk" data-url="https://vk.com/" href="#">
+      <div class="ico">VK</div><span>ВКонтакте</span>
+    </a>
+    <a class="bookmark bm-wiki" data-url="https://ru.wikipedia.org/" href="#">
+      <div class="ico">W</div><span>Википедия</span>
+    </a>
+    <a class="bookmark bm-tg" data-url="https://t.me/farmideveloper" data-external="1" href="#">
+      <div class="ico">✈</div><span>Telegram</span>
+    </a>
+  </div>
 
-      <div class="search-box">
-        <input type="text" id="homeSearch" placeholder="Введите запрос в Google...">
-        <button onclick="searchFromHome()">Найти</button>
-      </div>
+  <div class="ad-block">
+    <h3>📢 Канал @farmideveloper</h3>
+    <p>Новости, обновления и фишки Farmi Browser. Подпишись, чтобы не пропустить!</p>
+    <a href="https://t.me/farmideveloper" target="_blank" rel="noopener">Открыть в Telegram</a>
+  </div>
 
-      <!-- Рекламный блок ТГК -->
-      <a href="https://t.me" class="tg-card" target="_blank">
-        <div class="tg-info">
-          <span class="tg-badge">Официальный канал</span>
-          <span class="tg-title">@farmideveloper</span>
-          <span class="tg-sub">Разработка, софт и полезные фишки</span>
-        </div>
-        <span class="tg-btn">Открыть</span>
-      </a>
+  <div class="footer-note">Farmi Browser • сделано с ♥ для удобства</div>
+</div>
+
+<!-- ============ BROWSER ============ -->
+<div id="browser">
+  <div class="toolbar">
+    <button id="backBtn" title="Назад">◀</button>
+    <button id="fwdBtn" title="Вперёд">▶</button>
+    <button id="homeBtn" title="Домой">⌂</button>
+    <input id="urlBar" type="text" placeholder="Адрес или поиск..."
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <button id="reloadBtn" title="Обновить">⟳</button>
+    <button id="goBtn" title="Найти">→</button>
+  </div>
+  <iframe id="frame" src="about:blank" referrerpolicy="no-referrer"></iframe>
+</div>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h2>⚙ Настройки</h2>
+
+    <div class="setting-group">
+      <label>Тема оформления</label>
+      <div class="setting-row" id="themeGroup">
+        <button class="opt-btn" data-theme="amoled">AMOLED</button>
+        <button class="opt-btn" data-theme="dark-blue">Тёмно-синяя</button>
+        <button class="opt-btn" data-theme="light">Светлая</button>
+        <button class="opt-btn" data-theme="cyberpunk">Киберпанк</button>
+      </div>
     </div>
 
-    <iframe id="frame"></iframe>
+    <div class="setting-group">
+      <label>Акцентный цвет</label>
+      <div class="setting-row" id="accentGroup">
+        <button class="color-btn color-blue" data-accent="#3b82f6" title="Синий"></button>
+        <button class="color-btn color-purple" data-accent="#a855f7" title="Фиолетовый"></button>
+        <button class="color-btn color-green" data-accent="#22c55e" title="Зелёный"></button>
+        <button class="color-btn color-orange" data-accent="#f97316" title="Оранжевый"></button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label>Поисковик по умолчанию</label>
+      <div class="setting-row" id="engineGroup">
+        <button class="opt-btn" data-engine="google">Google</button>
+        <button class="opt-btn" data-engine="yandex">Яндекс</button>
+        <button class="opt-btn" data-engine="duckduckgo">DuckDuckGo</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="toggle-row">
+        <label style="margin:0;">Показывать закладки</label>
+        <div class="toggle" id="bookmarksToggle"></div>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label>Размер шрифта интерфейса</label>
+      <div class="slider-row">
+        <input type="range" id="fontSlider" min="12" max="20" step="1">
+        <span class="val" id="fontVal">15px</span>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="resetBtn">Сбросить</button>
+      <button class="primary" id="closeSettingsBtn">Готово</button>
+    </div>
   </div>
+</div>
 
-  <div class="footer-ad">
-    Сделано в <a href="https://t.me" target="_blank">@farmideveloper</a> • Быстрый веб-серфинг
-  </div>
+<script>
+(function () {
+  'use strict';
 
-  <script>
-    const urlInput = document.getElementById('url');
-    const homeSearch = document.getElementById('homeSearch');
-    const homeScreen = document.getElementById('homeScreen');
-    const frame = document.getElementById('frame');
+  /* ============================================================
+     НАСТРОЙКИ
+     ============================================================ */
+  var DEFAULT_SETTINGS = {
+    theme: 'amoled',
+    accent: '#3b82f6',
+    engine: 'google',
+    showBookmarks: true,
+    fontSize: 15
+  };
+  var SETTINGS_KEY = 'farmi.settings.v1';
+  var settings = Object.assign({}, DEFAULT_SETTINGS);
 
-    function processInput(val) {
-      val = val.trim();
-      if (!val) return;
+  function loadSettings() {
+    try {
+      var raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+    } catch (e) { /* ignore */ }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
 
-      if (val.includes('.') && !val.includes(' ')) {
-        if (!val.startsWith('http://') && !val.startsWith('https://')) {
-          val = 'https://' + val;
-        }
-        urlInput.value = val;
-        homeScreen.style.display = 'none';
-        frame.style.display = 'block';
-        frame.src = val;
+  function applySettings() {
+    document.body.classList.remove('theme-amoled', 'theme-dark-blue', 'theme-light', 'theme-cyberpunk');
+    document.body.classList.add('theme-' + settings.theme);
+    document.documentElement.style.setProperty('--accent', settings.accent);
+    document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+
+    var bm = document.getElementById('bookmarksBar');
+    if (bm) bm.classList.toggle('hidden', !settings.showBookmarks);
+
+    updateSettingsUI();
+  }
+
+  function updateSettingsUI() {
+    document.querySelectorAll('#themeGroup .opt-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.theme === settings.theme);
+    });
+    document.querySelectorAll('#accentGroup .color-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.accent === settings.accent);
+    });
+    document.querySelectorAll('#engineGroup .opt-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.engine === settings.engine);
+    });
+    var tgl = document.getElementById('bookmarksToggle');
+    tgl.classList.toggle('on', !!settings.showBookmarks);
+    var slider = document.getElementById('fontSlider');
+    slider.value = settings.fontSize;
+    document.getElementById('fontVal').textContent = settings.fontSize + 'px';
+  }
+
+  /* ============================================================
+     РАЗБОР ВВОДА (URL / поиск / telegram)
+     ============================================================ */
+  var TELEGRAM_RE = /^(https?:\/\/)?(t\.me|telegram\.me|telegram\.dog)(\/|$)/i;
+  var DOMAIN_RE = /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}(:\d+)?(\/\S*)?$/;
+  var IP_RE = /^\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/\S*)?$/;
+
+  function isTelegram(url) {
+    return TELEGRAM_RE.test(String(url || ''));
+  }
+
+  function buildSearchUrl(query) {
+    var q = encodeURIComponent(query);
+    switch (settings.engine) {
+      case 'yandex':     return 'https://yandex.ru/search/?text=' + q;
+      case 'duckduckgo': return 'https://duckduckgo.com/?q=' + q;
+      default:           return 'https://www.google.com/search?igu=1&q=' + q;
+    }
+  }
+
+  function resolveInput(raw) {
+    var t = String(raw || '').trim();
+    if (!t) return null;
+
+    // Уже полный URL
+    if (/^https?:\/\//i.test(t)) return t;
+
+    // Есть пробелы — это поиск
+    if (/\s/.test(t)) return buildSearchUrl(t);
+
+    // IP-адрес
+    if (IP_RE.test(t)) return 'https://' + t;
+
+    // Домен
+    if (DOMAIN_RE.test(t)) return 'https://' + t;
+
+    // Иначе — поиск
+    return buildSearchUrl(t);
+  }
+
+  /* ============================================================
+     ОТКРЫТИЕ ВНЕШНИХ ССЫЛОК (Telegram и т.п.)
+     ============================================================ */
+  function openExternal(url) {
+    // Cordova InAppBrowser (_system) — открывает системное приложение
+    try {
+      if (window.cordova && window.cordova.InAppBrowser &&
+          typeof window.cordova.InAppBrowser.open === 'function') {
+        window.cordova.InAppBrowser.open(url, '_system');
+        return;
+      }
+    } catch (e) { /* ignore */ }
+
+    // Прямой window.open
+    try {
+      var w = window.open(url, '_system');
+      if (w) return;
+    } catch (e) { /* ignore */ }
+
+    try {
+      var w2 = window.open(url, '_blank');
+      if (w2) return;
+    } catch (e) { /* ignore */ }
+
+    // Крайний случай — временная ссылка
+    try {
+      var a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.parentNode && a.parentNode.removeChild(a); }, 150);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ============================================================
+     НАВИГАЦИЯ
+     ============================================================ */
+  var frame      = document.getElementById('frame');
+  var urlBar     = document.getElementById('urlBar');
+  var browserView= document.getElementById('browser');
+  var homeView   = document.getElementById('home');
+  var backBtn    = document.getElementById('backBtn');
+  var fwdBtn     = document.getElementById('fwdBtn');
+
+  var hist = [];        // собственная история посещений
+  var histIdx = -1;
+
+  function showBrowser() {
+    homeView.classList.add('hidden');
+    browserView.classList.add('active');
+  }
+
+  function showHome() {
+    browserView.classList.remove('active');
+    homeView.classList.remove('hidden');
+    try { frame.src = 'about:blank'; } catch (e) {}
+    urlBar.value = '';
+  }
+
+  function updateNavButtons() {
+    backBtn.disabled = histIdx <= 0;
+    fwdBtn.disabled  = histIdx >= hist.length - 1;
+  }
+
+  function loadUrl(url, pushHistory) {
+    if (pushHistory !== false) {
+      // обрезаем "будущее"
+      hist = hist.slice(0, histIdx + 1);
+      hist.push(url);
+      histIdx = hist.length - 1;
+    }
+    urlBar.value = url;
+    showBrowser();
+    try { frame.src = url; } catch (e) { frame.setAttribute('src', url); }
+    updateNavButtons();
+  }
+
+  function navigate(rawInput) {
+    if (!rawInput) return;
+    var url = rawInput;
+
+    if (!/^https?:\/\//i.test(url) && !/^about:/.test(url)) {
+      url = resolveInput(url);
+    }
+    if (!url) return;
+
+    // Telegram — во внешнее приложение
+    if (isTelegram(url)) {
+      openExternal(url);
+      return;
+    }
+
+    loadUrl(url, true);
+  }
+
+  function goBack() {
+    if (histIdx > 0) {
+      histIdx--;
+      urlBar.value = hist[histIdx];
+      try { frame.src = hist[histIdx]; } catch (e) {}
+      updateNavButtons();
+    }
+  }
+
+  function goForward() {
+    if (histIdx < hist.length - 1) {
+      histIdx++;
+      urlBar.value = hist[histIdx];
+      try { frame.src = hist[histIdx]; } catch (e) {}
+      updateNavButtons();
+    }
+  }
+
+  function reloadCurrent() {
+    if (histIdx < 0 || !hist[histIdx]) return;
+    var cur = hist[histIdx];
+    try { frame.src = 'about:blank'; } catch (e) {}
+    setTimeout(function () { try { frame.src = cur; } catch (e) {} }, 40);
+  }
+
+  /* ============================================================
+     ОБРАБОТЧИКИ UI
+     ============================================================ */
+  var homeInput = document.getElementById('homeInput');
+
+  document.getElementById('homeGoBtn').addEventListener('click', function () {
+    var v = homeInput.value;
+    if (v && v.trim()) navigate(v);
+  });
+  homeInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (e.target.value && e.target.value.trim()) navigate(e.target.value);
+    }
+  });
+
+  document.getElementById('goBtn').addEventListener('click', function () {
+    var v = urlBar.value;
+    if (v && v.trim()) navigate(v);
+  });
+  urlBar.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (e.target.value && e.target.value.trim()) navigate(e.target.value);
+    }
+  });
+
+  backBtn.addEventListener('click', goBack);
+  fwdBtn.addEventListener('click', goForward);
+  document.getElementById('homeBtn').addEventListener('click', showHome);
+  document.getElementById('reloadBtn').addEventListener('click', reloadCurrent);
+
+  // Закладки
+  document.querySelectorAll('.bookmark').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      var url = el.dataset.url;
+      if (!url) return;
+      if (el.dataset.external === '1' || isTelegram(url)) {
+        openExternal(url);
       } else {
-        // Поиск Google (параметр igu=1 позволяет открывать Google прямо внутри окна)
-        const googleUrl = 'https://google.com' + encodeURIComponent(val);
-        urlInput.value = val;
-        homeScreen.style.display = 'none';
-        frame.style.display = 'block';
-        frame.src = googleUrl;
+        navigate(url);
+      }
+    });
+  });
+
+  // Внешние ссылки (рекламный блок)
+  document.querySelectorAll('a[target="_blank"]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      openExternal(a.href);
+    });
+  });
+
+  /* ============================================================
+     НАСТРОЙКИ — UI
+     ============================================================ */
+  var settingsModal = document.getElementById('settingsModal');
+  function openSettings()  { settingsModal.classList.add('active'); }
+  function closeSettings() { settingsModal.classList.remove('active'); }
+
+  document.getElementById('settingsBtn').addEventListener('click', openSettings);
+  document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+  settingsModal.addEventListener('click', function (e) {
+    if (e.target === settingsModal) closeSettings();
+  });
+
+  document.querySelectorAll('#themeGroup .opt-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      settings.theme = btn.dataset.theme;
+      saveSettings(); applySettings();
+    });
+  });
+  document.querySelectorAll('#accentGroup .color-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      settings.accent = btn.dataset.accent;
+      saveSettings(); applySettings();
+    });
+  });
+  document.querySelectorAll('#engineGroup .opt-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      settings.engine = btn.dataset.engine;
+      saveSettings(); applySettings();
+    });
+  });
+  document.getElementById('bookmarksToggle').addEventListener('click', function () {
+    settings.showBookmarks = !settings.showBookmarks;
+    saveSettings(); applySettings();
+  });
+
+  var fontSlider = document.getElementById('fontSlider');
+  fontSlider.addEventListener('input', function () {
+    settings.fontSize = parseInt(fontSlider.value, 10) || 15;
+    document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+    document.getElementById('fontVal').textContent = settings.fontSize + 'px';
+  });
+  fontSlider.addEventListener('change', saveSettings);
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    settings = Object.assign({}, DEFAULT_SETTINGS);
+    saveSettings(); applySettings();
+  });
+
+  /* ============================================================
+     ANDROID BACK (Cordova)
+     ============================================================ */
+  document.addEventListener('backbutton', function (e) {
+    e.preventDefault();
+    if (settingsModal.classList.contains('active')) {
+      closeSettings();
+    } else if (browserView.classList.contains('active')) {
+      if (histIdx > 0) goBack();
+      else showHome();
+    } else {
+      if (navigator.app && typeof navigator.app.exitApp === 'function') {
+        navigator.app.exitApp();
       }
     }
+  }, false);
 
-    function navigate() { processInput(urlInput.value); }
-    function searchFromHome() { processInput(homeSearch.value); }
-
-    function goHome() {
-      frame.style.display = 'none';
-      frame.src = 'about:blank';
-      homeScreen.style.display = 'flex';
-      urlInput.value = '';
-      homeSearch.value = '';
-    }
-
-    function reloadFrame() {
-      if (frame.style.display === 'block') frame.src = frame.src;
-    }
-
-    urlInput.addEventListener('keypress', e => { if (e.key === 'Enter') navigate(); });
-    homeSearch.addEventListener('keypress', e => { if (e.key === 'Enter') searchFromHome(); });
-  </script>
-
+  /* ============================================================
+     ИНИЦИАЛИЗАЦИЯ
+     ============================================================ */
+  loadSettings();
+  applySettings();
+  updateNavButtons();
+})();
+</script>
 </body>
 </html>
